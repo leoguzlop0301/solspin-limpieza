@@ -1745,7 +1745,7 @@ $('aj-rs').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target
 // recordatorio de respaldo
 setTimeout(()=>{try{const l=localStorage.getItem('lm-bk'),n=regs.length;if(n>20&&(!l||dayDiff(l,today())>=7))msg('f-msg','Recuerda descargar un respaldo en Reportes → Este celular.')}catch(_){}},4000);
 // nombre la primera vez
-setTimeout(async()=>{try{if(!localStorage.getItem('lm-nombre')&&!localStorage.getItem('lm-nom-asked')){localStorage.setItem('lm-nom-asked','1');const v=await ask('¿Cómo te llamas? Tu nombre aparecerá como quien captura los registros.','');if(v){localStorage.setItem('lm-nombre',v);$('aj-nom').value=v;meId='n:'+v;who[meId]=v;render()}}}catch(_){}},2200);
+/* El nombre de quien captura sale del perfil elegido al entrar (pestaña Usuarios de la hoja). */
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(e=>console.warn('sw',e))}
 $('rp-fecha').value=today();$('rp-mes').value=today().slice(0,7);
 try{$('rp-elab').value=localStorage.getItem('lm-elab')??'Leonardo Guzman Lopez'}catch(_){$('rp-elab').value='Leonardo Guzman Lopez'}
