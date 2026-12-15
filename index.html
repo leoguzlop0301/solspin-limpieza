@@ -126,6 +126,9 @@ const SY={busy:false,err:'',pend:0,timer:null,again:false,
           const r=await tx(AS,'readonly',s=>s.get(o.id));
           if(r){const d=await b64(r.blob);peso+=d.length;body.fotos.push({id:o.id,type:r.type||'image/jpeg',b64:d})}
           enviados.push(o);
+        }else if(o.op==='reporte'){
+          if(peso>2500000)continue;
+          const d=await b64(o.blob);peso+=d.length;(body.reportes=body.reportes||[]).push({name:o.name,tipo:o.tipo,planta:o.planta,type:o.type,b64:d});enviados.push(o);
         }
       }
       await SY.call({},body);
@@ -148,6 +151,10 @@ const SY={busy:false,err:'',pend:0,timer:null,again:false,
   sinAcceso(){try{const u=sessionStorage.getItem('lm-perfil');sessionStorage.removeItem('lm-h');sessionStorage.removeItem('lm-perfil');const c=JSON.parse(localStorage.getItem('lm-ok')||'{}');if(u)delete c[u];localStorage.setItem('lm-ok',JSON.stringify(c))}catch(_){}try{window.dispatchEvent(new Event('lm-users'))}catch(_){}setTimeout(()=>SY.run(),300)},
   async login(u,h){const r=new URL(LS('lm-sync-url'));r.searchParams.set('key',LS('lm-sync-key'));r.searchParams.set('login','1');r.searchParams.set('u',u);r.searchParams.set('h',h);
     const res=await fetch(r.toString(),{redirect:'follow'});const j=JSON.parse(await res.text());return !!j.ok},
+  async reporte(f,tipo,pl){if(!SY.on()||!f)return false;
+    const ext=/\.pdf$/i.test(f.name)?'application/pdf':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    const blob=f.data instanceof Blob?f.data:new Blob([f.data],{type:ext});
+    try{await stx('readwrite',s=>s.put({k:'r:'+Date.now()+Math.random().toString(36).slice(2,6),op:'reporte',name:f.name,tipo,planta:pl||'',type:ext,blob,t:Math.random()}));SY.pend++;SY.ui();SY.soon(500);return true}catch(e){console.warn(e);return false}},
   users(j){if(j&&Array.isArray(j.usuarios)){const t=JSON.stringify(j.usuarios);if(t!==LS('lm-users')){LS('lm-users',t);try{window.dispatchEvent(new Event('lm-users'))}catch(_){}}}},
   async run(){
     if(!SY.on())return;if(SY.busy){SY.again=true;return}
@@ -1816,7 +1823,7 @@ async function doWater(kind,btn){
   const lbl=btn.textContent;btn.disabled=true;btn.textContent='Generando…';const t0=Date.now();showSplash(`Generando reporte de suministros${kind==='pdf'?' en PDF':' en Excel'}`);
   const waitMin=()=>new Promise(r=>setTimeout(r,Math.max(0,3000-(Date.now()-t0))));
   try{await loadLibs();await withTO(ensureWho(agua.map(x=>x.by)),5000).catch(()=>{});const f=kind==='pdf'?await makeWaterPDF():makeWaterXLS();await waitMin();outSplash();btn.textContent=lbl;btn.disabled=false;
-    const keep=$('rp-msg');await saveFile(f.name,f.data);$('wr-msg').textContent=keep.textContent}
+    const enDrive=await window.__lm.sync.reporte(f,'Suministros de agua',plant);const keep=$('rp-msg');await saveFile(f.name,f.data);$('wr-msg').textContent=keep.textContent+(enDrive?' También se guarda una copia en Google Drive (Reportes).':'')}
   catch(e){console.error(e);await waitMin();outSplash();msg('wr-msg','No se pudo generar el reporte: '+(e.message||e),true)}
   btn.textContent=lbl;btn.disabled=false;
 }
@@ -1825,7 +1832,7 @@ async function doDownload(kind,btn){
   const lbl=btn.textContent;btn.disabled=true;btn.textContent='Generando…';msg('rp-msg','Preparando el reporte…');
   const t0=Date.now();showSplash(`Generando ${RT[rtype()].toLowerCase()}${kind==='pdf'?' en PDF':' en Excel'}`);
   const waitMin=()=>new Promise(r=>setTimeout(r,Math.max(0,3000-(Date.now()-t0))));
-  try{await loadLibs();await withTO(ensureWho([...regs,...agua,...aguaDia,...hall].map(x=>x.by)),5000).catch(()=>{});const f=kind==='pdf'?await makePDF():makeXLS();await waitMin();outSplash();btn.textContent=lbl;btn.disabled=false;await saveFile(f.name,f.data)}
+  try{await loadLibs();await withTO(ensureWho([...regs,...agua,...aguaDia,...hall].map(x=>x.by)),5000).catch(()=>{});const f=kind==='pdf'?await makePDF():makeXLS();await waitMin();outSplash();btn.textContent=lbl;btn.disabled=false;const enDrive=await window.__lm.sync.reporte(f,RT[rtype()],plant);await saveFile(f.name,f.data);if(enDrive)$('rp-msg').textContent+=' También se guarda una copia en Google Drive (Reportes).'}
   catch(e){console.error(e);await waitMin();outSplash();msg('rp-msg','No se pudo generar el reporte: '+(e.message||e),true)}
   btn.textContent=lbl;btn.disabled=false;
 }

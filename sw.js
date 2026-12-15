@@ -1,6 +1,6 @@
 // Guarda la app en el teléfono para que funcione sin internet en campo.
 // Cambia la versión cada vez que actualices los archivos para que los teléfonos reciban la nueva.
-const CACHE = 'limpieza-solem-v12';
+const CACHE = 'limpieza-solem-v13';
 const FILES = ['./', './index.html', './manifest.webmanifest', './logo.png', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png',
   './libs/jspdf.umd.min.js', './libs/jspdf.plugin.autotable.min.js', './libs/xlsx.full.min.js'];
 
